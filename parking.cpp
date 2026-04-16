@@ -1,177 +1,244 @@
 #include<iostream>
-#include<iomanip>
+#include<vector>
+#include<queue>
+#include<climits>
 using namespace std;
 
-int main()
-{
-    string area[20];
-    int slotNo[20];
-    int available[20];
-    int distance[20];
+#define INF INT_MAX
 
-    int index = 0;
+vector<pair<int,int>> graph[35];
+int available[35];
 
-    // Initialize Parking Areas A and B with 10 slots each
-    for(char ch='A'; ch<='B'; ch++)
-    {
-        for(int j=1; j<=10; j++)
-        {
-            area[index] = ch;
-            slotNo[index] = j;
-            available[index] = 1;
-            distance[index] = j * 5;
-            index++;
-        }
-    }
+// Landmarks (0–10)
+string landmarks[] = {
+    "Entrance", "SJT", "PRP", "PRP Annex", "SJT Annex",
+    "SJT Foodys", "Foodys", "SMV", "TT", "Library", "Architecture"
+};
 
-    cout<<"\n=====================================================\n";
-    cout<<"         SMART CAMPUS PARKING MANAGEMENT SYSTEM       \n";
-    cout<<"=====================================================\n";
+// Dijkstra
+vector<int> dijkstra(int src, int n) {
+    vector<int> dist(n, INF);
+    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<pair<int,int>>> pq;
 
-    cout<<"\n--------------- INITIAL PARKING STATUS ---------------\n";
+    dist[src] = 0;
+    pq.push({0, src});
 
-    for(char ch='A'; ch<='B'; ch++)
-    {
-        cout<<"\nAREA "<<ch<<" :\n";
-        cout<<"-----------------------------------\n";
+    while(!pq.empty()) {
+        auto top = pq.top(); pq.pop();
+        int node = top.second;
 
-        for(int i=0;i<20;i++)
-        {
-            if(area[i]==string(1,ch))
-            {
-                cout<<"Slot "
-                    <<setw(2)<<slotNo[i]
-                    <<"  |  Status: Available"
-                    <<"  |  Distance: "
-                    <<setw(2)<<distance[i]<<" m\n";
+        for(auto it : graph[node]) {
+            int adj = it.first;
+            int weight = it.second;
+
+            if(dist[node] + weight < dist[adj]) {
+                dist[adj] = dist[node] + weight;
+                pq.push({dist[adj], adj});
             }
         }
     }
+    return dist;
+}
 
-    int occupiedCount;
+int main() {
 
-    cout<<"\n=====================================================\n";
-    cout<<"Enter Number of Occupied Slots to Update: ";
-    cin>>occupiedCount;
+    int totalNodes = 31;
 
-    for(int i=0;i<occupiedCount;i++)
-    {
-        string occArea;
-        int occSlot;
+    // Initialize all slots (11–30)
+    for(int i=11;i<=30;i++) available[i] = 1;
 
-        cout<<"\nUpdate Occupied Slot "<<i+1<<endl;
+    // Connect landmarks (0–10)
+    for(int i=0;i<10;i++) {
+        graph[i].push_back({i+1, 5});
+        graph[i+1].push_back({i, 5});
+    }
 
-        cout<<"Enter Area (A/B): ";
-        cin>>occArea;
+    // 🔹 Area A (11–20) connected near SJT
+    for(int i=11;i<=20;i++) {
+        int weight = (i - 10) * 2; // different distances
+        graph[1].push_back({i, weight});
+        graph[i].push_back({1, weight});
+    }
 
-        cout<<"Enter Slot Number (1-10): ";
-        cin>>occSlot;
+    // 🔹 Area B (21–30) connected near Foodys
+    for(int i=21;i<=30;i++) {
+        int weight = (i - 20) * 2;
+        graph[5].push_back({i, weight});
+        graph[i].push_back({5, weight});
+    }
 
-        for(int j=0;j<20;j++)
-        {
-            if(area[j]==occArea && slotNo[j]==occSlot)
-            {
-                available[j]=0;
+    int choice;
+
+    do {
+        cout<<"\n===== SMART CAMPUS PARKING SYSTEM =====\n";
+        cout<<"1. View All Slots\n";
+        cout<<"2. View Available Slots\n";
+        cout<<"3. Mark Slot as Occupied\n";
+        cout<<"4. Find & Book Parking\n";
+        cout<<"5. Exit\n";
+        cout<<"Enter choice: ";
+        cin>>choice;
+
+        switch(choice) {
+
+        case 1: {
+            cout<<"\nAll Parking Slots:\n";
+
+            cout<<"\n--- Area A ---\n";
+            for(int i=11;i<=20;i++) {
+                cout<<"Slot "<<i-10<<" : "
+                    <<(available[i] ? "Available" : "Occupied")<<"\n";
+            }
+
+            cout<<"\n--- Area B ---\n";
+            for(int i=21;i<=30;i++) {
+                cout<<"Slot "<<i-20<<" : "
+                    <<(available[i] ? "Available" : "Occupied")<<"\n";
+            }
+            break;
+        }
+
+        case 2: {
+            cout<<"\nAvailable Slots:\n";
+
+            cout<<"\n--- Area A ---\n";
+            for(int i=11;i<=20;i++)
+                if(available[i])
+                    cout<<"Slot "<<i-10<<"\n";
+
+            cout<<"\n--- Area B ---\n";
+            for(int i=21;i<=30;i++)
+                if(available[i])
+                    cout<<"Slot "<<i-20<<"\n";
+
+            break;
+        }
+
+        case 3: {
+            char area;
+            int slot;
+
+            cout<<"Enter Area (A/B): ";
+            cin>>area;
+            cout<<"Enter Slot Number (1-10): ";
+            cin>>slot;
+
+            int node;
+            if(area=='A') node = 10 + slot;
+            else if(area=='B') node = 20 + slot;
+            else {
+                cout<<"Invalid area\n";
                 break;
             }
-        }
-    }
 
-    cout<<"\n=============== UPDATED PARKING STATUS ===============\n";
-
-    for(char ch='A'; ch<='B'; ch++)
-    {
-        cout<<"\nAREA "<<ch<<" :\n";
-        cout<<"-----------------------------------\n";
-
-        for(int i=0;i<20;i++)
-        {
-            if(area[i]==string(1,ch))
-            {
-                cout<<"Slot "
-                    <<setw(2)<<slotNo[i]
-                    <<"  |  Status: ";
-
-                if(available[i]==1)
-                    cout<<"Available ";
-                else
-                    cout<<"Occupied  ";
-
-                cout<<" |  Distance: "
-                    <<setw(2)<<distance[i]<<" m\n";
+            if(slot>=1 && slot<=10) {
+                available[node] = 0;
+                cout<<"Slot marked as occupied\n";
+            } else {
+                cout<<"Invalid slot\n";
             }
+            break;
         }
-    }
 
-    string desiredArea;
-
-    cout<<"\n=====================================================\n";
-    cout<<"Enter Desired Parking Area (A/B): ";
-    cin>>desiredArea;
-
-    int minDistance=9999;
-    int foundIndex=-1;
-
-    for(int i=0;i<20;i++)
-    {
-        if(area[i]==desiredArea && available[i]==1)
-        {
-            if(distance[i]<minDistance)
-            {
-                minDistance=distance[i];
-                foundIndex=i;
+        case 4: {
+            cout<<"\nSelect Your Nearest Landmark:\n";
+            for(int i=0;i<=10;i++) {
+                cout<<i<<" - "<<landmarks[i]<<endl;
             }
-        }
-    }
 
-    cout<<"\n=====================================================\n";
+            int locChoice;
+            cin>>locChoice;
 
-    if(foundIndex!=-1)
-    {
-        cout<<"        NEAREST AVAILABLE PARKING SLOT FOUND          \n";
-        cout<<"=====================================================\n";
-
-        cout<<"Parking Area   : "<<area[foundIndex]<<endl;
-        cout<<"Slot Number    : "<<slotNo[foundIndex]<<endl;
-        cout<<"Distance       : "<<distance[foundIndex]<<" meters"<<endl;
-
-        available[foundIndex]=0;
-    }
-    else
-    {
-        cout<<"No Parking Available in Desired Area.\n";
-    }
-
-    cout<<"\n=====================================================\n";
-    cout<<"          FINAL UPDATED PARKING AVAILABILITY          \n";
-    cout<<"=====================================================\n";
-
-    for(char ch='A'; ch<='B'; ch++)
-    {
-        cout<<"\nAREA "<<ch<<" :\n";
-        cout<<"-----------------------------------\n";
-
-        for(int i=0;i<20;i++)
-        {
-            if(area[i]==string(1,ch))
-            {
-                cout<<"Slot "
-                    <<setw(2)<<slotNo[i]
-                    <<"  |  ";
-
-                if(available[i]==1)
-                    cout<<"Available";
-                else
-                    cout<<"Occupied ";
-
-                cout<<"\n";
+            if(locChoice < 0 || locChoice > 10) {
+                cout<<"Invalid location\n";
+                break;
             }
-        }
-    }
 
-    cout<<"\n=====================================================\n";
-    cout<<"      THANK YOU FOR USING PARKING MANAGEMENT SYSTEM   \n";
-    cout<<"=====================================================\n";
+            vector<int> dist = dijkstra(locChoice, totalNodes);
+
+            cout<<"\nParking Slots with Distance:\n";
+
+            // 🔹 Show ALL slots
+            cout<<"\n--- Area A ---\n";
+            for(int i=11;i<=20;i++) {
+                cout<<"Slot "<<i-10
+                    <<" | Distance: "<<dist[i]<<" m"
+                    <<" | Status: "<<(available[i] ? "Available" : "Occupied")
+                    <<"\n";
+            }
+
+            cout<<"\n--- Area B ---\n";
+            for(int i=21;i<=30;i++) {
+                cout<<"Slot "<<i-20
+                    <<" | Distance: "<<dist[i]<<" m"
+                    <<" | Status: "<<(available[i] ? "Available" : "Occupied")
+                    <<"\n";
+            }
+
+            // 🔹 Find best available slot
+            int bestNode = -1;
+            int minDist = INF;
+
+            for(int i=11;i<=30;i++) {
+                if(available[i] && dist[i] < minDist) {
+                    minDist = dist[i];
+                    bestNode = i;
+                }
+            }
+
+            if(bestNode == -1) {
+                cout<<"\nNo slots available\n";
+                break;
+            }
+
+            char bestArea = (bestNode<=20)?'A':'B';
+            int bestSlot = (bestNode<=20)? bestNode-10 : bestNode-20;
+
+            cout<<"\nRecommended Slot:\n";
+            cout<<"Area "<<bestArea<<" - Slot "<<bestSlot
+                <<" ("<<minDist<<" m)\n";
+
+            int ch;
+            cout<<"1. Take recommended\n2. Choose manually\n";
+            cin>>ch;
+
+            if(ch == 1) {
+                available[bestNode] = 0;
+                cout<<"Slot booked!\n";
+            }
+            else {
+                char area;
+                int slot;
+
+                cout<<"Enter Area (A/B): ";
+                cin>>area;
+                cout<<"Enter Slot: ";
+                cin>>slot;
+
+                int node;
+                if(area=='A') node = 10 + slot;
+                else node = 20 + slot;
+
+                if(available[node]) {
+                    available[node] = 0;
+                    cout<<"Slot booked!\n";
+                } else {
+                    cout<<"Invalid/Occupied\n";
+                }
+            }
+
+            break;
+        }
+
+        case 5:
+            cout<<"Exiting...\n";
+            break;
+
+        default:
+            cout<<"Invalid choice\n";
+        }
+
+    } while(choice != 5);
 
     return 0;
 }
